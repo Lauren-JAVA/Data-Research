@@ -1,0 +1,87 @@
+
+matplotlib.use("Agg")   
+import matplotlib.pyplot as plt
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+import pandas as pd
+from geopy.geocoders import Nominatim
+from obspy import UTCDateTime
+from obspy.clients.fdsn import Client
+
+
+
+df = pd.DataFrame({
+    "place": ["Las Vegas, NV", "Nelson, NV", "Rockland, NV"]
+})
+
+df["location"] = df["place"].apply(geolocator.geocode)
+df["lat"] = df["location"].apply(lambda loc: loc.latitude if loc else None)
+df["lon"] = df["location"].apply(lambda loc: loc.longitude if loc else None)
+
+
+client = Client("IRIS")
+
+end = UTCDateTime()
+start = end - 7 * 24 * 3600
+
+events = client.get_events(
+    starttime=start,
+    endtime=end,
+    minlatitude=34.5,
+    maxlatitude=42.5,
+    minlongitude=-120,
+    maxlongitude=-113,
+    minmagnitude=0.0
+)
+
+
+for ev in events:
+    origin = ev.preferred_origin() or ev.origins[0]
+    eq_lats.append(origin.latitude)
+    eq_lons.append(origin.longitude)
+
+station_lats = []
+station_lons = []
+station_codes = []
+
+for net in inv:
+    for sta in net:
+        station_lats.append(sta.latitude)
+        station_lons.append(sta.longitude)
+        station_codes.append(sta.code)
+
+
+fig = plt.figure(figsize=(12, 8))
+ax = plt.subplot(1, 1, 1, projection=ccrs.PlateCarree())
+
+ax.set_extent([-120, -113, 34.5, 42.5], crs=ccrs.PlateCarree())
+
+
+ax.add_feature(cfeature.LAND, facecolor="lightgray")
+ax.add_feature(cfeature.OCEAN, facecolor="lightblue")
+ax.add_feature(cfeature.LAKES, facecolor="white")
+ax.add_feature(cfeature.RIVERS, edgecolor="blue")
+ax.add_feature(cfeature.BORDERS, edgecolor="black")
+ax.add_feature(cfeature.STATES, edgecolor="gray")
+
+
+ax.scatter(df["lon"], df["lat"],
+           color="red", s=80,
+           transform=ccrs.PlateCarree())
+
+for _, row in df.iterrows():
+    ax.text(row["lon"] + 0.05, row["lat"] + 0.05,
+            row["place"], fontsize=10,
+            transform=ccrs.PlateCarree()
+
+
+
+
+for code, lon, lat in zip(station_codes, station_lons, station_lats):
+    ax.text(lon + 0.05, lat + 0.05, code,
+            fontsize=8, transform=ccrs.PlateCarree())
+
+ax.set_title("Nevada Region)
+
+plt.savefig("doit_work.png", dpi=200, bbox_inches="tight")
+plt.show()
